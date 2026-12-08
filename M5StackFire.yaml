@@ -22,10 +22,12 @@ esp32:
     type: esp-idf
     # Trying to allow more MQTT subscribes at power up (didnt work)
     sdkconfig_options:
+      # CONFIG_MBEDTLS_SSL_PROTO_TLS1_3: "n" /attempt to fix OTA failure
       COMPILER_OPTIMIZATION_SIZE: y
       CONFIG_MQTT_USE_CUSTOM_CONFIG: y
-      CONFIG_MQTT_BUFFER_SIZE: "16384" # Set desired size (e.g., 16KB)
-      
+      # CONFIG_MQTT_BUFFER_SIZE: "16384" # Set desired size (e.g., 16KB)
+      CONFIG_MQTT_BUFFER_SIZE: "8192" # Set desired size (e.g., 8KB) HAd to reduce from 16K to allow OTA to work for large code sizes (needed more heap space)
+
       # Moves instructions and read only data from flash into PSRAM on boot.
       # Both enabled allows instructions to execute while a flash operation is in progress without needing to be placed in IRAM.
       # Considerably speeds up mWW at the cost of using more PSRAM.
@@ -33,6 +35,7 @@ esp32:
       CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
 
   flash_size: 16MB # Need to manually override defaults so M5STACK FIRE memory is correct
+  watchdog_timeout: 30s  # Increase timeout to 30 seconds
 
 psram: #Need to include this so logs will display PSRAM detected, note only 4MB detected even though 8MB exists (probably because himem not implemented)
   mode: quad #JWS quad in latest esphome

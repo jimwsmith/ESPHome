@@ -1,7 +1,10 @@
+# Stub file that simply defines specific unit name for a Boat Sensor Monitor system on a M5Stack Fire Unit
+
 substitutions:
   friendly_name: "Boat2"
   esphome_name: "fireboat2"
-  esphome_source: "fireboat" #esphome_name of source sensor data that we will mirror on this device
+  # esphome_source: "fireboat" #esphome_name of source sensor data that we will mirror on this device
+  esphome_gpsmonitor: "fireboat3" #The Fire unit that is sending gps (speed) info to the main Fire unit connected to ATMega via Uart (for display purposes)
 
 esphome:
   name: ${esphome_name}
@@ -9,8 +12,8 @@ esphome:
 
 packages:
   common: !include BoatCommon.yaml
-  boat: !include BoatReceive.yaml
-  uart: !include FireNoUartex.yaml
+  boat: !include BoatSend.yaml
+  uart: !include FireUartex.yaml
   m5stackfire: !include M5StackFire.yaml
 
 # Need to specify Uart settings per device as they now change for different GPS units
@@ -21,5 +24,5 @@ uart:
   parity: NONE
   stop_bits: 1
   tx_pin: GPIO26 #TXD2 M5Stack Fire
-  rx_pin: GPIO36 #RXD2 on M5Stack Fire
+  rx_pin: GPIO36 #GPIO36 #RXD2 on M5Stack Fire
 
