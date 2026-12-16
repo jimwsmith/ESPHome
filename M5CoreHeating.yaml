@@ -36,7 +36,9 @@ time:
         then:
           - script.execute: time_update #Updates time in top_level lvgl display once a minute
     on_time_sync:
-      - script.execute: time_update
+      then:
+        - script.execute: time_update
+        # - bm8563.write_time:
 
 #=========================================================================================================
 
