@@ -13,9 +13,6 @@ esphome:
         - script.execute: check_charger
         - script.execute: check_charge_level
         - script.execute: time_update
-  # libraries:
-  #   - m5stack/M5GFX@^0.1.11
-  #   - m5stack/M5Unified@^0.1.11
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -38,23 +35,21 @@ psram:
   speed: 80MHz
 
 external_components:
-  # - source: github://m5stack/esphome-yaml/components
-  #   components: [axp2101, aw88298, aw9523b ]
   # feat-axp: axp_base + axp2101 + assorted new components. `regulator` is the
   # provider platform the power rails are configured with; it is not in the
   # 2026.10 release.
   - source: github://m5stack/esphome@feat-axp
     components: [axp_base, axp2101, regulator]
-    refresh: 0s
+    refresh: 1d
 
   - source: github://m5stack/esphome@feat-aw9523b
     components: [aw9523b]
-    refresh: 0s
+    refresh: 1d
 
   # feat-awinic-amp: aw88298 with reset pin, I2S frame, boost/AGC and entities
   - source: github://m5stack/esphome@feat-awinic-amp
     components: [aw88298]
-    refresh: 0s
+    refresh: 1d
 
 # Runtime diagnostics hub. The values are published through the `debug` sensor
 # platform in the `sensor:` block below.
@@ -70,7 +65,6 @@ audio_file:
   - id: timer_finished_sound
     file: "./sounds/timer_finished.flac" #"https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/timer_finished.flac"
 
-
 audio_adc:
   - platform: es7210
     id: es7210_adc
@@ -79,11 +73,6 @@ audio_adc:
     sample_rate: 16000
     mic_gain: 36
 
-# audio_dac:
-#   - platform: aw88298
-#     id: aw88298_dac
-#     i2c_id: bsp_bus
-#     sample_rate: 48000
 audio_dac:
   - platform: aw88298
     id: aw88298_dac
@@ -162,26 +151,11 @@ mqtt:
   on_message: 
     - topic: ${esphome_name}/sound
       then:
-        # - lambda: |-
-    #         ESP_LOGD("main", "Received sound message: %s", x.c_str());
-    #         if (x == "timer") {
-    #           id(play_sound).execute(id(timer_finished_sound));
-    #         } else if (x == "alarm") {
-    #           id(play_sound).execute(id(alarm_sound));
-    #         } else if (x == "cantdo") {
-    #           id(play_sound).execute(id(cantdo_sound));
-    #         } else {
-    #           ESP_LOGW("main", "Unknown sound message: %s", x.c_str());
-    #         }
-        # - media_player.play_media: "https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/timer_finished.flac"
+        # example "https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/timer_finished.flac"
         - media_player.play_media: !lambda 'return x;'
 
     - topic: ${esphome_name}/alarm
       then:
-        # - media_player.volume_set: 1.0
-        # - media_player.speaker.play_on_device_media_file:
-        #     media_file: alarm_sound
-        #     announcement: True
         - script.execute:
             id: play_sound
             priority: true
@@ -189,10 +163,6 @@ mqtt:
 
     - topic: ${esphome_name}/cantdo
       then:
-        # - media_player.volume_set: 1.0
-        # - media_player.speaker.play_on_device_media_file:
-        #     media_file: cantdo_sound
-        #     announcement: True
         - script.execute:
             id: play_sound
             priority: true
@@ -203,7 +173,6 @@ script:
     parameters:
       priority: bool
       sound_file: "audio::AudioFile*"
-      # sound_file: "std::add_const_t audio::AudioFile*" #Workaround from esphome 2026.10 changed where sound files are stored
     then:
       - lambda: |-
           if (priority) {
@@ -217,7 +186,6 @@ script:
             id(my_speaker)
               ->play_file(sound_file, true, false);
           }
-
 
 # --- 5 V power path ---------------------------------------------------------
 # The CoreS3 has two connectors whose 5 V can be an input or an output, selected
@@ -455,36 +423,6 @@ output:
     rail: DLDO1
     min_voltage: 2600
     max_voltage: 3300
-  # - platform: axp2101
-  #   type: range
-  #   channel: DLDO1
-  #   id: lcd_backlight_output
-  #   min_voltage: 2600
-  #   max_voltage: 3300
-
-  # - platform: axp2101
-  #   channel: ALDO1 #VDD_1V8
-  #   voltage: 1800
-
-  # - platform: axp2101 #VDDA_3V3
-  #   channel: ALDO2
-  #   voltage: 3300
-
-  # - platform: axp2101 #VDDCAM_3V3
-  #   channel: ALDO3
-  #   voltage: 3300
-
-  # - platform: axp2101 #VDD_3V3_SD
-  #   channel: ALDO4
-  #   voltage: 3300
-
-  # - platform: axp2101
-  #   channel: BLDO1
-  #   voltage: 2800
-
-  # - platform: axp2101
-  #   channel: BLDO2
-  #   voltage: 1500
 
 switch:
   # --- 5 V power path: actuators only ---------------------------------------
@@ -571,50 +509,6 @@ switch:
     receiver_mode:
       name: "Amplifier Receiver Mode"
 
-
-  # - platform: gpio
-  #   name: "AW RST P0_2"
-  #   pin:
-  #     aw9523b_id: aw9523b_hub
-  #     number: 2
-  #   internal: true
-  #   restore_mode: RESTORE_DEFAULT_ON
-  #   disabled_by_default: true
-
-  # - platform: gpio
-  #   name: "CAM RST P1_0"
-  #   pin:
-  #     aw9523b_id: aw9523b_hub
-  #     number: 8
-  #   internal: true
-  #   restore_mode: RESTORE_DEFAULT_ON
-  #   disabled_by_default: true
-
-  # - platform: gpio
-  #   name: "BUS_OUT_EN"
-  #   pin:
-  #     aw9523b_id: aw9523b_hub
-  #     number: 1
-  #   # BUS_OUT_EN = 0
-  #   restore_mode: RESTORE_DEFAULT_OFF
-
-  # - platform: gpio
-  #   name: "USB_OTG_EN"
-  #   pin:
-  #     aw9523b_id: aw9523b_hub
-  #     number: 5
-  #   # USB_OTG_EN = 0
-  #   restore_mode: RESTORE_DEFAULT_OFF
-
-  # - platform: gpio
-  #   name: "BOOST_EN"
-  #   pin:
-  #     aw9523b_id: aw9523b_hub
-  #     number: 15
-  #   # BOOST_EN
-  #   restore_mode: RESTORE_DEFAULT_ON
-
-
 touchscreen:
   - platform: ft63x6
     i2c_id: bsp_bus
@@ -669,62 +563,70 @@ time:
     #   then:
     #     - bm8563.write_time:
 
+  # - platform: sntp 
+  #   on_time_sync:
+  #     then:
+  #       - bm8563.write_time:
+
 
 
 binary_sensor:
-  - platform: gpio
-    name: "ES7210 Interrupt"
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 3
-      inverted: true
+  #Interrupt sensors don't work so commented out
+  # - platform: gpio
+  #   name: "ES7210 Interrupt"
+  #   pin:
+  #     aw9523b_id: aw9523b_hub
+  #     number: 3
+  #     inverted: true
 
-  - platform: gpio
-    name: "SDCard Interrupt"
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 4
-      inverted: true
+  # - platform: gpio
+  #   name: "SDCard Interrupt"
+  #   pin:
+  #     aw9523b_id: aw9523b_hub
+  #     number: 4
+  #     inverted: true
 
-  - platform: gpio
-    name: "AW88298 Interrupt"
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 11
-      inverted: true
+  # - platform: gpio
+  #   name: "AW88298 Interrupt"
+  #   pin:
+  #     aw9523b_id: aw9523b_hub
+  #     number: 11
+  #     inverted: true
 
   # AW88298 status bits (SYSST), plus the combined fault state
   - platform: aw88298
     fault:
       name: "Amplifier Fault"
-    clipping:
-      name: "Amplifier Clipping"
-    pre_clipping:
-      name: "Amplifier Pre-Clipping"
-    over_temperature:
-      name: "Amplifier Over Temperature"
-    over_current:
-      name: "Amplifier Over Current"
-    under_voltage:
-      name: "Amplifier Under Voltage"
-    no_clock:
-      name: "Amplifier No Clock"
-    clock_stable:
-      name: "Amplifier Clock Stable"
-    pll_locked:
-      name: "Amplifier PLL Locked"
-    amplifier_switching:
-      name: "Amplifier Switching"
-    boost_started:
-      name: "Amplifier Boost Started"
-    boost_adaptive:
-      name: "Amplifier Boost Adaptive"
-    boost_over_current:
-      name: "Amplifier Boost Over Current"
-    boost_over_voltage:
-      name: "Amplifier Boost Over Voltage"
-    boost_over_voltage_2:
-      name: "Amplifier Boost Over Voltage 2"
+    # The following are really only needed for debugging, but they are exposed as entities for completeness. The fault entity above is the one that matters for normal operation.
+    # clipping:
+    #   name: "Amplifier Clipping"
+    # pre_clipping:
+    #   name: "Amplifier Pre-Clipping"
+    # over_temperature:
+    #   name: "Amplifier Over Temperature"
+    # over_current:
+    #   name: "Amplifier Over Current"
+    # under_voltage:
+    #   name: "Amplifier Under Voltage"
+    # no_clock:
+    #   name: "Amplifier No Clock"
+    # clock_stable:
+    #   name: "Amplifier Clock Stable"
+    # pll_locked:
+    #   name: "Amplifier PLL Locked"
+    # amplifier_switching:
+    #   name: "Amplifier Switching"
+    # boost_started:
+    #   name: "Amplifier Boost Started"
+    # boost_adaptive:
+    #   name: "Amplifier Boost Adaptive"
+    # boost_over_current:
+    #   name: "Amplifier Boost Over Current"
+    # boost_over_voltage:
+    #   name: "Amplifier Boost Over Voltage"
+    # boost_over_voltage_2:
+    #   name: "Amplifier Boost Over Voltage 2"
+
   # PMIC status bits
   - platform: axp2101
     battery_charging:
@@ -759,51 +661,12 @@ binary_sensor:
     type: face_down
     name: "IMU Face Down"
 
-  # - platform: gpio
-  #   name: "ES_INT P0_3"
-  #   pin:
-  #     aw9523b_id: aw9523b_hub
-  #     number: 3
-  #   on_press:
-  #     then:
-  #       - logger.log: "ES7210 interrupt triggered"
-  #   internal: true
-
-  # - platform: gpio
-  #   name: "TF_SW P0_4"
-  #   pin:
-  #     aw9523b_id: aw9523b_hub
-  #     number: 4 
-  #   on_press:
-  #     then:
-  #       - logger.log: "TF_SW interrupt triggered"
-  #   internal: true
-  
-  # - platform: gpio
-  #   name: "TOUCH_INT P1_2"
-  #   pin:
-  #     aw9523b_id: aw9523b_hub
-  #     number: 10
-  #   on_press:
-  #     then:
-  #       - logger.log: "TOUCH interrupt triggered"
-  #   internal: true
-
-  # - platform: gpio
-  #   name: "AW_INT P1_3"
-  #   pin:
-  #     aw9523b_id: aw9523b_hub
-  #     number: 11
-  #   on_press:
-  #     then:
-  #       - logger.log: "AW88298 interrupt triggered"
-  #   internal: true
-
 #=========================================================================================================
 sensor:
   - platform: axp2101
     battery_voltage:
       name: "Battery Voltage"
+      entity_category: diagnostic
     battery_level:
       name: "Battery Level"
       id: battery_percent
@@ -811,10 +674,15 @@ sensor:
         - script.execute: check_charge_level
     vbus_voltage:
       name: "VBUS Voltage"
+      entity_category: diagnostic
     system_voltage:
       name: "System Voltage"
+      entity_category: diagnostic
     die_temperature:
       name: "AXP2101 Temperature"
+      filters:
+        - round: 0 #zero decimal places to reduce MQTT traffic
+      entity_category: diagnostic
     # The TS pin is wired to the BUS 5 V rail on this board (no battery
     # thermistor): about 2.9 V at the pin when the connector carries 5 V. It is
     # the only way to tell whether something else is already powering the bus,
@@ -822,40 +690,41 @@ sensor:
     ts_voltage:
       name: "TS Pin Voltage"
 
-  # BMI270 accelerometer / tilt
-  - platform: motion
-    type: acceleration_x
-    name: "IMU Acceleration X"
+# BM170 individual readings update very fast so normally not needed. The `moving` and `free_fall` binary sensors above are the ones that matter for most applications.
+  # # BMI270 accelerometer / tilt
+  # - platform: motion
+  #   type: acceleration_x
+  #   name: "IMU Acceleration X"
 
-  - platform: motion
-    type: acceleration_y
-    name: "IMU Acceleration Y"
+  # - platform: motion
+  #   type: acceleration_y
+  #   name: "IMU Acceleration Y"
 
-  - platform: motion
-    type: acceleration_z
-    name: "IMU Acceleration Z"
+  # - platform: motion
+  #   type: acceleration_z
+  #   name: "IMU Acceleration Z"
 
-  - platform: motion
-    type: pitch
-    name: "IMU Pitch"
+  # - platform: motion
+  #   type: pitch
+  #   name: "IMU Pitch"
 
-  - platform: motion
-    type: roll
-    name: "IMU Roll"
+  # - platform: motion
+  #   type: roll
+  #   name: "IMU Roll"
 
-  # BMI270 gyroscope, in deg/s. `angular_rate_*` exposes the same reading under
-  # another name, so only one of the two families is configured.
-  - platform: motion
-    type: gyroscope_x
-    name: "IMU Gyroscope X"
+  # # BMI270 gyroscope, in deg/s. `angular_rate_*` exposes the same reading under
+  # # another name, so only one of the two families is configured.
+  # - platform: motion
+  #   type: gyroscope_x
+  #   name: "IMU Gyroscope X"
 
-  - platform: motion
-    type: gyroscope_y
-    name: "IMU Gyroscope Y"
+  # - platform: motion
+  #   type: gyroscope_y
+  #   name: "IMU Gyroscope Y"
 
-  - platform: motion
-    type: gyroscope_z
-    name: "IMU Gyroscope Z"
+  # - platform: motion
+  #   type: gyroscope_z
+  #   name: "IMU Gyroscope Z"
 
   # Which side faces up, in 90° steps. Reports NAN while the board lies flat
   # (tilt below `flat_threshold`), so it is not a continuous measurement.
@@ -864,85 +733,88 @@ sensor:
     name: "IMU Orientation"
     flat_threshold: 30.0
 
+#Changes too frequently to be useful, so commented out. 
   # Die temperature of the IMU package itself, not the board. It is read from
   # the same data block as the motion samples, so it follows
   # `motion.update_interval`.
   - platform: bmi270
     type: temperature
     name: "IMU Temperature"
+    filters:
+      round: 0 #zero decimal places to reduce MQTT traffic
+    entity_category: diagnostic
+
 
   # BMM150 magnetometer, reached through the BMI270's aux interface. Enable
   # together with `motion.aux_device: BMM150` on ESPHome >= 2026.11. Raw µT
   # readings: no hard/soft-iron calibration is applied, so the absolute offsets
   # change with whatever is near the board (speaker magnet, screws, cables).
-  - platform: bmi270
-    type: magnetic_field_x
-    name: "Magnetic Field X"
+  # BM150 values change too frequently so suppressed
+  # - platform: bmi270
+  #   type: magnetic_field_x
+  #   name: "Magnetic Field X"
   
-  - platform: bmi270
-    type: magnetic_field_y
-    name: "Magnetic Field Y"
+  # - platform: bmi270
+  #   type: magnetic_field_y
+  #   name: "Magnetic Field Y"
   
-  - platform: bmi270
-    type: magnetic_field_z
-    name: "Magnetic Field Z"
+  # - platform: bmi270
+  #   type: magnetic_field_z
+  #   name: "Magnetic Field Z"
 
   # LTR-553ALS-WA: ambient light + proximity, on the camera flex cable
-  # - platform: ltr_als_ps
-  #   i2c_id: bsp_bus
-  #   address: 0x23
-  #   type: ALS_PS
-  #   ambient_light:
-  #     name: "Ambient Light"
-  #   ps_counts:
-  #     name: "Proximity Counts"
-  #   glass_attenuation_factor: 2.5
-  #   auto_mode: true
-  #   ps_cooldown: 5s
-  #   ps_high_threshold: 500
-
   - platform: ltr_als_ps
     i2c_id: bsp_bus
     address: 0x23
     update_interval: 1s
+    glass_attenuation_factor: 2.5
     auto_mode: false
     type: ALS_PS  # or ALS or PS
     ambient_light: "Ambient light"
-    infrared_counts: 
-      name: "Infrared counts"
-      id: ir_counts
-      unit_of_measurement: "units" #lx works with illuminance
-      device_class: "" #None
-    full_spectrum_counts: 
-      name: "Full spectrum counts"
-      id: fs_counts
-      unit_of_measurement: "units"
-      device_class: "" #None
-    actual_gain: "Actual Gain"
-    actual_integration_time: "Actual Integration Time"
+    # Individual counts for debug purposes. The lux conversion uses the counts, so they are not needed for normal operation.
+    # infrared_counts: 
+    #   name: "Infrared counts"
+    #   id: ir_counts
+    #   unit_of_measurement: "units" #lx works with illuminance
+    #   device_class: "" #None
+    # full_spectrum_counts: 
+    #   name: "Full spectrum counts"
+    #   id: fs_counts
+    #   unit_of_measurement: "units"
+    #   device_class: "" #None
+    # actual_gain: "Actual Gain"
+    # actual_integration_time: "Actual Integration Time"
     # PS only section
     ps_cooldown: 5 s
-    ps_high_threshold: 50
+    # Individual counts for debug purposes. The lux conversion uses the counts, so they are not needed for normal operation.
+    # ps_counts: 
+    #   name: "Proximity counts"
+    #   id: ps_counts
+    #   device_class: "" #None
+    #   unit_of_measurement: "units"
+    ps_high_threshold: 50 #Object detected
+    ps_low_threshold: 1 #Object removed
     on_ps_high_threshold:
       then:
-        - logger.log: "ALS-PS Threshold reached" # do something - light up the screen for example
-    ps_counts: 
-      name: "Proximity counts"
-      id: ps_counts
-      device_class: "" #None
-      unit_of_measurement: "units"
+        - logger.log: "ALS-PS High Threshold reached" # do something - light up the screen for example
+    # LOw Threshold seems to keep firing so commented out
+    # on_ps_low_threshold:
+    #   then:
+    #     - logger.log: "ALS-PS Low Threshold reached" # do something - light up the screen for example
 
-
+# Amplifier measuremenst not needed for normal operation, but they are exposed as entities for completeness. The amplifier itself polls these values and reports them over I2C.
   # AW88298 measurements, polled by the amplifier itself
   - platform: aw88298
     die_temperature:
       name: "Amplifier Temperature"
-    supply_voltage:
-      name: "Amplifier Supply"
-    amplifier_voltage:
-      name: "Amplifier Output"
-    boost_voltage:
-      name: "Amplifier Boost Output"
+      filters:
+        - round: 0 #zero decimal places to reduce MQTT traffic
+    # supply_voltage:
+    #   name: "Amplifier Supply"
+    # amplifier_voltage:
+    #   name: "Amplifier Output"
+    # boost_voltage:
+    #   name: "Amplifier Boost Output"
 
   # ESPHome runtime diagnostics. Byte-valued sensors are converted to kB here
   # so the frontend never shows raw multi-hundred-thousand values; the two that
@@ -976,27 +848,6 @@ sensor:
       name: "Heap Fragmentation"
     loop_time:
       name: "Loop Time"
-
-# # PMU
-#   - platform: axp2101
-#     id: axp2101_sensor
-#     battery_voltage:
-#       name: "Battery Voltage"
-#     axp_temperature:
-#       name: "AXP2101 Temperature"
-#     battery_charging:
-#       id: charger_connected
-#       name: "Battery Charging"
-#       entity_category: "diagnostic"
-#       on_state: #When value changes update LVGL display
-#       - script.execute: check_charger
-#     battery_level:
-#       name: "Battery Level"
-#       id: battery_percent
-#       on_value:
-#         - script.execute: check_charge_level
-
-
 
 event:
   - platform: axp2101
@@ -1108,26 +959,27 @@ select:
             }
             return static_cast<int>(index);
 
-number:
-  - platform: aw88298
-    boost_voltage:
-      name: "Amplifier Boost Target"
-    boost_current_limit:
-      name: "Amplifier Boost Current Limit"
-    boost_attack_threshold:
-      name: "Amplifier Boost Attack Threshold"
-    boost_release_threshold:
-      name: "Amplifier Boost Release Threshold"
-    agc_attack_threshold:
-      name: "Amplifier AGC Attack Threshold"
-    agc_release_threshold:
-      name: "Amplifier AGC Release Threshold"
-    agc_attack_time:
-      name: "Amplifier AGC Attack Time"
-    agc_release_time:
-      name: "Amplifier AGC Release Time"
-    agc_hold_time:
-      name: "Amplifier AGC Hold Time"
+# These Audio Amplifier configuration parameters can be left as defaults
+# number:
+#   - platform: aw88298
+#     boost_voltage:
+#       name: "Amplifier Boost Target"
+#     boost_current_limit:
+#       name: "Amplifier Boost Current Limit"
+#     boost_attack_threshold:
+#       name: "Amplifier Boost Attack Threshold"
+#     boost_release_threshold:
+#       name: "Amplifier Boost Release Threshold"
+#     agc_attack_threshold:
+#       name: "Amplifier AGC Attack Threshold"
+#     agc_release_threshold:
+#       name: "Amplifier AGC Release Threshold"
+#     agc_attack_time:
+#       name: "Amplifier AGC Attack Time"
+#     agc_release_time:
+#       name: "Amplifier AGC Release Time"
+#     agc_hold_time:
+#       name: "Amplifier AGC Hold Time"
 
 
 #=========================================================================================================
