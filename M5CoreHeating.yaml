@@ -175,7 +175,7 @@ sensor:
             value: !lambda 'return (id(t_h_spare_room_temperature).state) * $temp_bar_scale;'
   - platform: mqtt_subscribe
     id: t_h_main_bed_rm_temperature
-    topic: homeassistant/sensor/temperature_humidity_sensor_8_temperature/state
+    topic: homeassistant/sensor/t_h_bedroom_temperature/state
     on_value: 
       then:
         - lvgl.label.update:
@@ -266,7 +266,7 @@ sensor:
             value: !lambda 'return id(t_h_spare_room_humidity).state;'
   - platform: mqtt_subscribe
     id: t_h_main_bed_rm_humidity
-    topic: homeassistant/sensor/temperature_humidity_sensor_8_humidity/state
+    topic: homeassistant/sensor/t_h_bedroom_humidity/state
     on_value: 
       then:
         - lvgl.label.update:
