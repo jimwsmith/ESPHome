@@ -339,7 +339,8 @@ lvgl:
       text_color: YELLOW
       width: 100%
       height: 30
-      scrollbar_mode: "OFF" #Never show scrollbars which otherwise appear if we make an object to big for parent container
+      # scrollbar_mode needs defining in each impacted widget not a style
+      # scrollbar_mode: "OFF" #Never show scrollbars which otherwise appear if we make an object to big for parent container
 
     - id: bar_temperature
       bg_color: BLACK

@@ -3,6 +3,7 @@
 esphome:
   name: ${esphome_name}
   friendly_name: ${friendly_name}
+  min_version: 2026.12.0 #Required for aw9523b external component 
   on_boot:
     - priority: -100 #Ensure this runs after lvgl is initialised
       then:
@@ -980,9 +981,8 @@ select:
 #       name: "Amplifier AGC Release Time"
 #     agc_hold_time:
 #       name: "Amplifier AGC Hold Time"
-
-
 #=========================================================================================================
+
 lvgl:
   theme:
     label:

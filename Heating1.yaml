@@ -9,6 +9,6 @@ esphome:
   build_path: C:/EsphomeTemp/${esphome_name}
 
 packages:
-  boat: !include M5CoreHeating.yaml
+  heating: !include M5CoreHeating.yaml
   m5cores3: !include M5CoreS3.yaml
-  # camera: !include M5CoreS3Cam.yaml
+  my_camera: !include M5CoresS3camera.yaml

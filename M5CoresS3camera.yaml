@@ -1,0 +1,98 @@
+#Specific setup to run M5CoreS3 Camera and trigger snapshot via MQTT
+#The image is then encoded base64 and sent back over MQTT
+#Beware max encoded image size is 32Kb (MQTT max message size)
+
+esphome:
+  name: ${esphome_name}
+  min_version: 2026.12.0 #Required for aw9523b external component 
+
+mqtt:
+  on_message: 
+    - topic: ${esphome_name}/capture #Since HA API is not enabled, we can simulate an API image request by this MQTT message
+      then:
+        - lambda: |-
+            id(cam)->request_image(esphome::camera::API_REQUESTER); //Tried IDLE (it ignores delay and on_capture start, on_capture_end events) Would prefer COMPONEENT_REQUESTER see PR22766
+
+esp32_camera:
+  setup_priority: -200
+  name: "Camera"
+  id: cam
+  icon: "mdi:camera"
+  i2c_id: bsp_bus 
+  vsync_pin:
+    number: GPIO46
+    ignore_strapping_warning: true
+  href_pin: GPIO38
+  # Just a virtual pin here, to pass the configuration
+  # There is a external 20MHz crystal that serves as
+  # 'external clock'
+  external_clock:
+    pin: GPIO6             
+    frequency: 20MHz
+  pixel_clock_pin:
+    number: GPIO45
+    ignore_strapping_warning: true
+  data_pins: [GPIO39, GPIO40, GPIO41, GPIO42, GPIO15, GPIO16, GPIO48, GPIO47] # D0-D7
+  # GC0308 native resolution; 640 × 480 (VGA). QVGA was only a downscale of this.
+  resolution: 320x240
+  # A VGA frame is 4x the pixels of QVGA and the sensor has no JPEG mode, so
+  # every frame is converted in software on the main loop. Measured here: ~280 ms
+  # per VGA frame (~70 ms at QVGA), which caps the usable rate at ~3.5 fps and
+  # blocks everything else while it runs. 2 fps leaves roughly half the loop for
+  # audio/API; drop to 1 fps if playback must stay glitch-free while streaming.
+  max_framerate: 0.1 fps
+  idle_framerate: 0 fps #Disabled as we will manually trigger taking an image
+  frame_buffer_count: 1
+  frame_buffer_location: PSRAM
+  pixel_format: RGB565 #JPEG not supported
+  # 100 - jpeg_quality is the encoder quality. esp32-camera's `fmt2jpg()` uses a
+  # fixed 128 kB output buffer, so a VGA frame has to stay below that; 20 (=> 80)
+  # lands well inside it. Raise the number if frames ever fail to encode.
+  # JPEG not supported on this camera module so encoding done in software blocking main loop (see above)
+  # The JPEG encoding also seems to be where the image is downsampled to selected resolution
+  jpeg_quality: 40 #0 disables JPEG encoding, 100 is max quality. 
+  # Image-wide settings, independent of the resolution. Brightness/contrast/
+  # saturation stay at their neutral values, white balance on AUTO and no tint.
+  brightness: 1
+  contrast: 1
+  saturation: 0
+  wb_mode: AUTO
+  special_effect: NONE
+  # Exposure and gain stay manual with the values tuned on this module; AUTO
+  # would re-converge after any scene change.
+  aec_mode: auto #manual
+  aec_value: 800
+  agc_mode: auto #manual
+  agc_value: 30
+
+  on_image:
+    then:
+      - logger.log: 
+          format: "Camera image captured length %d"
+          args: [image.length]
+      # Note base64 encoding will increase the image size and MQTT transport buffer max size is 32Kb
+
+      - if:
+          condition:
+            lambda: 'return image.length > 24000;'
+          then:
+            - logger.log: "Camera image exceeds size of 24Kb"
+          else:
+            - mqtt.publish:
+                topic: "${esphome_name}/snapshot"
+                payload: !lambda |-
+                    // Encode to base64
+                    std::string encoded_image = esphome::base64_encode(image.data, image.length);
+                    ESP_LOGD("camera", "Encoded image length %d", encoded_image.length());
+                    return encoded_image; //Image has to be encoded as MQTT cannot cope with raw format
+            - logger.log: "Camera MQTT published"
+
+  capture_delay: 250ms #Delay to allow exposure to settle and to discard any frames from previous captures
+  on_capture_start:
+    then:
+      - logger.log: "Camera capture started"
+  on_capture_end:
+    then:
+      - logger.log: "Camera capture ended"
+
+# camera_encoder: #Supposedly does JPEG compression in pipeline as image captured but appears to not be required as esp32_camera has it's own inbuilt JPEG coder
