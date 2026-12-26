@@ -6,17 +6,46 @@ esphome:
   name: ${esphome_name}
   min_version: 2026.12.0 #Required for aw9523b external component 
 
+external_components:
+  - source: github://pr#22766
+    components: [camera, camera_encoder, camera_image]
+    refresh: 1d
+
+image:
+  - platform: camera_image
+    id: camera_frame
+    camera_id: my_camera
+    format: JPEG
+    type: RGB565
+    resize: 240x180 #shrink from image size 320x240 to fit the screen space available
+    # crop:
+    #   x: 20
+    #   y: 20
+    #   width: 300
+    #   height: 220
+    rotation: 0
+    # update_interval: 1s #We don't want any automatic updates, we will trigger the image capture, encoding, mqtt transmission and decoding and display via MQTT message
+    on_image:
+      then:
+        - logger.log: "image: available"
+        - lvgl.widget.update:
+            id: my_display
+            opa: 100% #Show the image on LVGL page
+
+
 mqtt:
   on_message: 
     - topic: ${esphome_name}/capture #Since HA API is not enabled, we can simulate an API image request by this MQTT message
       then:
-        - lambda: |-
-            id(cam)->request_image(esphome::camera::API_REQUESTER); //Tried IDLE (it ignores delay and on_capture start, on_capture_end events) Would prefer COMPONEENT_REQUESTER see PR22766
+        - component.update: camera_frame #Capture and then decode the image for display on LVGL page
+
+        # - lambda: |-
+        #     id(my_camera)->request_image(esphome::camera::API_REQUESTER); //Tried IDLE (it ignores delay and on_capture start, on_capture_end events) Would prefer COMPONEENT_REQUESTER see PR22766
 
 esp32_camera:
   setup_priority: -200
   name: "Camera"
-  id: cam
+  id: my_camera
   icon: "mdi:camera"
   i2c_id: bsp_bus 
   vsync_pin:
@@ -40,7 +69,7 @@ esp32_camera:
   # per VGA frame (~70 ms at QVGA), which caps the usable rate at ~3.5 fps and
   # blocks everything else while it runs. 2 fps leaves roughly half the loop for
   # audio/API; drop to 1 fps if playback must stay glitch-free while streaming.
-  max_framerate: 0.1 fps
+  max_framerate: 1 fps
   idle_framerate: 0 fps #Disabled as we will manually trigger taking an image
   frame_buffer_count: 1
   frame_buffer_location: PSRAM
@@ -78,6 +107,7 @@ esp32_camera:
           then:
             - logger.log: "Camera image exceeds size of 24Kb"
           else:
+            # - component.update: camera_frame #Decode the image for display on LVGL page
             - mqtt.publish:
                 topic: "${esphome_name}/snapshot"
                 payload: !lambda |-
@@ -91,8 +121,55 @@ esp32_camera:
   on_capture_start:
     then:
       - logger.log: "Camera capture started"
+      - lvgl.page.show: camera_page
+      - lvgl.widget.update:
+          id: my_display
+          opa: 0% #Hide previous image until new image is captured and decoded and displayed
+      - lvgl.widget.update:
+          id: camera_lvgl_container
+          bg_color: WHITE #White background to simulate a flash for the image in low light conditions
   on_capture_end:
     then:
       - logger.log: "Camera capture ended"
+      - lvgl.widget.update:
+          id: camera_lvgl_container
+          bg_color: BLACK
 
 # camera_encoder: #Supposedly does JPEG compression in pipeline as image captured but appears to not be required as esp32_camera has it's own inbuilt JPEG coder
+
+#=======================================================================================================
+lvgl:
+  pages:
+#--------------------------------------------------------------------------
+    - id: camera_page
+      # skip: true #Don't show this page with next previous actions
+      bg_color: 0x000000 #black
+      widgets:
+        - obj:
+            align: TOP_MID
+            styles: header_footer
+            widgets:
+              - label:
+                  text: "Camera Snapshot"
+                  align: CENTER
+                  text_align: CENTER
+                  text_color: 0xFFFFFF #white
+        - obj: # a properly placed coontainer object for all these controls
+            id: camera_lvgl_container
+            # scrollbar_mode: OFF
+            # text_color: white
+            align: CENTER
+            width: 320
+            height: 180 #240-(2*30) #Display area less header & footer
+            pad_all: 0
+            bg_opa: COVER # TRANSP #COVER
+            bg_color: BLACK
+            widgets:
+              - image:
+                  id: my_display
+                  src: camera_frame
+                  opa: 100%
+                  align: CENTER
+                  width: 240
+                  height: 180
+
