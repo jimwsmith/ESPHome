@@ -793,11 +793,12 @@ sensor:
     #   id: ps_counts
     #   device_class: "" #None
     #   unit_of_measurement: "units"
-    ps_high_threshold: 50 #Object detected
+    ps_high_threshold: 30 #Object detected
     ps_low_threshold: 1 #Object removed
     on_ps_high_threshold:
       then:
         - logger.log: "ALS-PS High Threshold reached" # do something - light up the screen for example
+        - lvgl.resume #Wake screen up 
     # LOw Threshold seems to keep firing so commented out
     # on_ps_low_threshold:
     #   then:
@@ -873,6 +874,9 @@ event:
     name: "IMU Shake"
     threshold: 0.5
     cooldown: 500ms
+    on_event:
+      then:
+        - lvgl.resume #Wake screen up 
 
 button:
   - platform: template

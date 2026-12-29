@@ -129,6 +129,10 @@ esp32_camera:
       - lvgl.widget.update:
           id: camera_lvgl_container
           bg_color: WHITE #White background to simulate a flash for the image in low light conditions
+      - script.execute:
+          id: play_sound
+          priority: true
+          sound_file: !lambda return const_cast<audio::AudioFile*>(id(shutter_sound));
   on_capture_end:
     then:
       - logger.log: "Camera capture ended"
@@ -137,6 +141,11 @@ esp32_camera:
           bg_color: BLACK
 
 # camera_encoder: #Supposedly does JPEG compression in pipeline as image captured but appears to not be required as esp32_camera has it's own inbuilt JPEG coder
+
+#Audio needs to be 16bit 16kHz for the microphone and 48kHz for the speaker. The resampler will convert the media audio to 48kHz for the speaker.
+audio_file:
+  - id: shutter_sound
+    file: "./sounds/spinopel-shutter-camera-photography-393058.mp3" # Place this file in the same directory as your YAML config
 
 #=======================================================================================================
 lvgl:
