@@ -5,6 +5,10 @@ esphome:
   friendly_name: ${friendly_name}
   min_version: 2026.12.0 #Required for aw9523b external component 
   on_boot:
+    - priority: 600
+      then:
+        # read the RTC time once when the system boots
+        bm8563.read_time:
     - priority: -100 #Ensure this runs after lvgl is initialised
       then:
         - script.execute: lvgl_timeout_stop # We want display always on until mqtt connects
@@ -562,17 +566,18 @@ time:
     i2c_id: bsp_bus
     update_interval: never
 
-  # - platform: homeassistant
-    # on_time_sync:
-    #   then:
-    #     - bm8563.write_time:
-
-  # - platform: sntp 
-  #   on_time_sync:
-  #     then:
-  #       - bm8563.write_time:
-
-
+  - platform: sntp 
+    id: sntp_time
+    on_time: 
+      - minutes: '*'
+        seconds: 0
+        then:
+          - script.execute: time_update #Updates time in top_level lvgl display once a minute
+    on_time_sync:
+      then:
+        - script.execute: time_update
+        # ... and update the RTC when the synchronization was successful
+        - bm8563.write_time:
 
 binary_sensor:
   #Interrupt sensors don't work so commented out

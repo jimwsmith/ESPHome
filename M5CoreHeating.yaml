@@ -16,30 +16,6 @@ packages:
 logger:
   level: DEBUG
 
-
-time:
-  - platform: sntp 
-    id: sntp_time
-    on_time: #Automation to enable display screen saver
-      # - hours: 2,3,4,5
-      #   minutes: 5
-      #   seconds: 30
-      #   then:
-      #     - switch.turn_on: switch_antiburn
-      # - hours: 2,3,4,5
-      #   minutes: 35
-      #   seconds: 30
-      #   then:
-      #     - switch.turn_off: switch_antiburn
-      - minutes: '*'
-        seconds: 0
-        then:
-          - script.execute: time_update #Updates time in top_level lvgl display once a minute
-    on_time_sync:
-      then:
-        - script.execute: time_update
-        # - bm8563.write_time:
-
 #=========================================================================================================
 
 switch: 
@@ -181,7 +157,7 @@ sensor:
         - lvgl.label.update:
             id: lbl_main_bed_rm_temp
             text:
-              format: "Main BRm: %.1f°C"
+              format: "Bed Rm: %.1f°C"
               args: [ 'id(t_h_main_bed_rm_temperature).state' ]
         - lvgl.bar.update:
             id: bar_main_bed_rm_temp
