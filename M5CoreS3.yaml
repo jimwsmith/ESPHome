@@ -9,11 +9,11 @@ esphome:
       then:
         - script.execute: lvgl_timeout_stop # We want display always on until mqtt connects
         - delay: 4s
+        - script.execute: time_update
         - lvgl.widget.hide: boot_screen
-        - delay: 20s # Give long enough for hardware to detect power state
+        - delay: 10s # Give long enough for hardware to detect power state
         - script.execute: check_charger
         - script.execute: check_charge_level
-        - script.execute: time_update
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -490,25 +490,28 @@ switch:
       restore_mode: ALWAYS_ON
     # Cleared by the boot trigger, which runs before any of these switches set
     # up. No restore mode here, so the entity only reports the result.
-    dcdc_uvp_shutdown:
-      name: "DCDC UVP Shutdown"
-    # Also written by the boot trigger; the reading is reported, never forced.
-    ts_external_input:
-      name: "TS External Input"
+    # Not needed for noral operations, but useful for debugging. The `axp2101` platform exposes the chip's SYSST bits as entities, so the fault entity is the only one that matters for normal operation.
+    # dcdc_uvp_shutdown:
+    #   name: "DCDC UVP Shutdown"
+    # # Also written by the boot trigger; the reading is reported, never forced.
+    # ts_external_input:
+    #   name: "TS External Input"
 
   # AW88298 runtime settings. Like the register map, they report the chip's
   # current state instead of forcing a value at boot.
-  - platform: aw88298
-    hdcc:
-      name: "Amplifier HDCC"
-    agc:
-      name: "Amplifier AGC"
-    agc_rms:
-      name: "Amplifier AGC RMS"
-    input_attenuation:
-      name: "Amplifier Input Attenuation"
-    receiver_mode:
-      name: "Amplifier Receiver Mode"
+  # Not required for normal operation, but useful for debugging. The `aw88298` platform
+  # exposes the chip's SYSST bits as entities, so the fault entity is the only one that matters for normal operation. The rest are exposed for completeness.
+  # - platform: aw88298
+  #   hdcc:
+  #     name: "Amplifier HDCC"
+  #   agc:
+  #     name: "Amplifier AGC"
+  #   agc_rms:
+  #     name: "Amplifier AGC RMS"
+  #   input_attenuation:
+  #     name: "Amplifier Input Attenuation"
+  #   receiver_mode:
+  #     name: "Amplifier Receiver Mode"
 
 touchscreen:
   - platform: ft63x6
@@ -683,6 +686,7 @@ sensor:
       name: "AXP2101 Temperature"
       filters:
         - round: 0 #zero decimal places to reduce MQTT traffic
+      accuracy_decimals: 0 # And don't show decimal places on the display either
       entity_category: diagnostic
     # The TS pin is wired to the BUS 5 V rail on this board (no battery
     # thermistor): about 2.9 V at the pin when the connector carries 5 V. It is
@@ -734,15 +738,15 @@ sensor:
     name: "IMU Orientation"
     flat_threshold: 30.0
 
-#Changes too frequently to be useful, so commented out. 
   # Die temperature of the IMU package itself, not the board. It is read from
   # the same data block as the motion samples, so it follows
-  # `motion.update_interval`.
+  # `motion.update_interval`.  So we round to 0 decimals to reduce MQTT traffic and don't show decimal places on the display either.
   - platform: bmi270
     type: temperature
     name: "IMU Temperature"
     filters:
       round: 0 #zero decimal places to reduce MQTT traffic
+    accuracy_decimals: 0 # And don't show decimal places on the display either
     entity_category: diagnostic
 
 
@@ -750,7 +754,7 @@ sensor:
   # together with `motion.aux_device: BMM150` on ESPHome >= 2026.11. Raw µT
   # readings: no hard/soft-iron calibration is applied, so the absolute offsets
   # change with whatever is near the board (speaker magnet, screws, cables).
-  # BM150 values change too frequently so suppressed
+  # BM150 values change too frequently to be useful, so commented out. 
   # - platform: bmi270
   #   type: magnetic_field_x
   #   name: "Magnetic Field X"
@@ -918,11 +922,12 @@ select:
       name: "Power Key Long Press"
 
   # AW88298 runtime settings
-  - platform: aw88298
-    boost_mode:
-      name: "Amplifier Boost Mode"
-    boost_deglitch:
-      name: "Amplifier Boost Deglitch"
+# not needed for normal operation, so commented out.
+  # - platform: aw88298
+  #   boost_mode:
+  #     name: "Amplifier Boost Mode"
+  #   boost_deglitch:
+  #     name: "Amplifier Boost Deglitch"
 
   # One option per usable row of the 5 V power path table above, worded as what
   # the board does rather than which pin it flips.
