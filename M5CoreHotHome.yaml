@@ -16,26 +16,26 @@ packages:
 logger:
   level: DEBUG
 
-time:
-  - platform: sntp 
-    id: sntp_time
-    on_time: #Automation to enable display screen saver
-      # - hours: 2,3,4,5
-      #   minutes: 5
-      #   seconds: 30
-      #   then:
-      #     - switch.turn_on: switch_antiburn
-      # - hours: 2,3,4,5
-      #   minutes: 35
-      #   seconds: 30
-      #   then:
-      #     - switch.turn_off: switch_antiburn
-      - minutes: '*'
-        seconds: 0
-        then:
-          - script.execute: time_update #Updates time in top_level lvgl display once a minute
-    on_time_sync:
-      - script.execute: time_update
+# time:
+#   - platform: sntp 
+#     id: sntp_time
+#     on_time: #Automation to enable display screen saver
+#       # - hours: 2,3,4,5
+#       #   minutes: 5
+#       #   seconds: 30
+#       #   then:
+#       #     - switch.turn_on: switch_antiburn
+#       # - hours: 2,3,4,5
+#       #   minutes: 35
+#       #   seconds: 30
+#       #   then:
+#       #     - switch.turn_off: switch_antiburn
+#       - minutes: '*'
+#         seconds: 0
+#         then:
+#           - script.execute: time_update #Updates time in top_level lvgl display once a minute
+#     on_time_sync:
+#       - script.execute: time_update
 
 wifi:
   on_disconnect:
@@ -90,7 +90,7 @@ mqtt:
         - script.execute:
             id: play_sound
             priority: true
-            sound_file: !lambda return id(alarm_sound);
+            sound_file: !lambda return const_cast<audio::AudioFile*>(id(alarm_sound));
 
     - topic: ${esphome_name}/cantdo
       then:
@@ -101,7 +101,7 @@ mqtt:
         - script.execute:
             id: play_sound
             priority: true
-            sound_file: !lambda return id(cantdo_sound);
+            sound_file: !lambda return const_cast<audio::AudioFile*>(id(cantdo_sound));
 
     # Now the main block of message sto trigget display updates for the various sensors and labels on the Hot Home display
 
@@ -124,7 +124,7 @@ script:
                   - script.execute:
                       id: play_sound
                       priority: true
-                      sound_file: !lambda return id(timer_finished_sound);
+                      sound_file: !lambda return const_cast<audio::AudioFile*>(id(timer_finished_sound));
                   - delay: 100ms # Brief delay to ensure state updates
                   - media_player.repeat_one: #Repeat last sound in buffer
           else:
@@ -197,7 +197,7 @@ button:
       - script.execute:
           id: play_sound
           priority: true
-          sound_file: !lambda return id(timer_finished_sound);
+          sound_file: !lambda return const_cast<audio::AudioFile*>(id(timer_finished_sound));
 
   - platform: template
     name: "Alarm sound"
@@ -206,7 +206,7 @@ button:
       - script.execute:
           id: play_sound
           priority: true
-          sound_file: !lambda return id(alarm_sound);
+          sound_file: !lambda return const_cast<audio::AudioFile*>(id(alarm_sound));
       - delay: 100ms # Brief delay to ensure state updates
       - media_player.repeat_one:
 
@@ -217,7 +217,7 @@ button:
       - script.execute:
           id: play_sound
           priority: true
-          sound_file: !lambda return id(cantdo_sound);
+          sound_file: !lambda return const_cast<audio::AudioFile*>(id(cantdo_sound));
 
 
 #=========================================================================================================
